@@ -1,0 +1,5 @@
+# MacBookPro11,3: nouveau DRM init sets PCI_BRIDGE_CTL_VGA on 00:01.0.
+# Start the oneshot after the nouveau DRM node exists so the write cannot
+# expire during a long disk-unlock prompt. KERNEL matches card0..card9 only,
+# not connectors (card0-eDP-1, ...).
+ACTION=="add", SUBSYSTEM=="drm", DRIVERS=="nouveau", KERNEL=="card[0-9]", TAG+="systemd", ENV{SYSTEMD_WANTS}+="omarchy-gmux-bridge.service"

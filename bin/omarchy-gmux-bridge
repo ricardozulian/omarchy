@@ -1,0 +1,33 @@
+#!/bin/bash
+
+# omarchy:summary=Clear VGA forwarding on the MacBookPro11,3 NVIDIA upstream bridge so gmux PWM writes land.
+# omarchy:hidden=true
+
+# Dual-GPU MacBookPro11,3: nouveau DRM init sets PCI_BRIDGE_CTL_VGA on the
+# NVIDIA upstream bridge (00:01.0). apple-gmux then drops PWM writes until
+# that bit is cleared. Other BRIDGE_CONTROL bits stay as the firmware left
+# them. No-op on every other machine.
+
+set -euo pipefail
+
+if ! omarchy-hw-match "MacBookPro11,3"; then
+  exit 0
+fi
+
+device=${OMARCHY_GMUX_BRIDGE_PCI:-00:01.0}
+setpci_bin=${OMARCHY_SETPCI:-setpci}
+# PCI_BRIDGE_CTL_VGA — the VGA-forwarding bit nouveau sets during DRM init.
+vga_enable=8
+
+current=$("$setpci_bin" -s "$device" BRIDGE_CONTROL) || exit 1
+[[ $current =~ ^[0-9a-fA-F]+$ ]] || exit 1
+
+nouveau_bound=$(ls /sys/bus/pci/drivers/nouveau 2>/dev/null | grep -E '^[0-9a-fA-F:.]+$' | tr '\n' ' ' || true)
+
+if (( (16#$current & vga_enable) == 0 )); then
+  echo "BRIDGE_CONTROL=$current VGA Enable already clear; nouveau=${nouveau_bound:-none}"
+  exit 0
+fi
+
+echo "BRIDGE_CONTROL=$current clearing VGA Enable; nouveau=${nouveau_bound:-none}"
+"$setpci_bin" -v -s "$device" BRIDGE_CONTROL=0000:0008

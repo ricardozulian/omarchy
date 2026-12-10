@@ -1,0 +1,9 @@
+[Unit]
+Description=Clear VGA forwarding on the MacBookPro11,3 NVIDIA upstream bridge
+After=systemd-udevd.service
+# Started by udev when a nouveau DRM node appears (after LUKS unlock and
+# driver bind). Not a boot-relative timer.
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/omarchy-gmux-bridge
